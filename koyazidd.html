@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Card Gallery with Login, Create Account & IndexedDB Storage</title>
+<style>
+  /* Retain your existing styles here */
+  /* ... (same CSS as before for layout, cards, buttons etc) ... */
+  body,html {
+    height: 100%;
+    margin: 0; padding: 0;
+    font-family: Arial, sans-serif;
+    background-image: url('luffy.jpg');
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-size: cover;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  section {
+    background: rgba(255,255,255,0.93);
+    border-radius: 12px;
+    padding: 20px;
+    max-width: 600px;
+    width: 90vw;
+    display: none;
+  }
+  section.active { display: block; }
+
+  label {
+    display: block;
+    margin: 8px 0 4px;
+    font-weight: bold;
+  }
+  input[type=text], input[type=password], input[type=number], input[type=search] {
+    width: 100%;
+    padding: 8px;
+    box-sizing: border-box;
+    font-size: 1rem;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    margin-bottom: 12px;
+  }
+  button {
+    cursor: pointer;
+    background: #326aec;
+    border: none;
+    color: white;
+    font-weight: bold;
+    font-size: 1rem;
+    border-radius: 8px;
+    padding: 10px 18px;
+    margin: 6px 0;
+    width: 100%;
+  }
+  #logout-btn {
+    background: #d9534f;
+    width: auto;
+    padding: 6px 12px;
+    margin-bottom: 12px;
+  }
+  .message {
+    color: red;
+    min-height: 1.4em;
+    margin-bottom: 10px;
+  }
+  a {
+    color: #326aec;
+    cursor: pointer;
+    text-decoration: underline;
+    margin-top: 10px;
+    display: inline-block;
+  }
+  .header {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+    width: 100%;
+  }
+  .header-left {
+    display: flex;
+    flex-grow: 1;
+    gap: 10px;
+    min-width: 0;
+  }
+  input[type="search"] {
+    flex-grow: 1;
+    min-width: 150px;
+    max-width: 700px;
+    padding: 9px 16px;
+    font-size: 1em;
+    border-radius: 8px;
+    border: 1px solid #b5c0d5;
+    outline: none;
+  }
+  .mode-btn {
+    white-space: nowrap;
+  }
+  .cards-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    justify-content: center;
+    align-items: flex-start;
+    width: 100%;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .card-display, .card-edit {
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 12px;
+    box-shadow: 0 1.5px 10px rgba(80,80,115,0.10);
+    border: 1px solid #d6dde8;
+    width: 380px;
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    align-items: center;
+    margin-bottom: 15px;
+  }
+  .card-display img, .card-edit img {
+    max-width: 100px;
+    max-height: 100px;
+    border-radius: 7px;
+    border: 1px solid #bbb;
+    background: #f3f3fa;
+    object-fit: contain;
+  }
+  .card-info {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .card-code {
+    background: #eef2f7;
+    border-radius: 3px;
+    font-size: 13px;
+    color: #444;
+    font-weight: bold;
+    padding: 2px 4px;
+  }
+  .card-name {
+    color: #1956d6;
+    font-weight: bold;
+    font-size: 16px;
+  }
+  .price, .php-row, .quantity {
+    font-size: 14px;
+    color: #222;
+    font-weight: bold;
+  }
+  .card-edit input[type="text"], .card-edit input[type="number"] {
+    font-size: 13px;
+    padding: 6px 8px;
+    border: 1px solid #b5c0d5;
+    border-radius: 6px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  label {
+    font-size: 12px;
+    color: #777;
+  }
+  #addCardBtn {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    font-size: 28px;
+    padding: 0;
+  }
+  @media (max-width: 700px) {
+    #app-screen {
+      max-width: 98vw;
+    }
+    .card-display, .card-edit {
+      width: 96vw;
+      padding: 10px 2vw;
+    }
+    .card-display img, .card-edit img { width: 98vw; height: auto; max-height:none; }
+    .card-edit input[type="text"], .card-edit input[type="number"] { width: 42vw;}
+  }
+</style>
+</head>
+<body>
+
+<!-- Login Page -->
+<section id="login-screen" class="active">
+  <h2>Login</h2>
+  <div class="message" id="login-message"></div>
+  <label for="login-username">Username</label>
+  <input type="text" id="login-username" placeholder="Enter username" />
+  <label for="login-password">Password</label>
+  <input type="password" id="login-password" placeholder="Enter password" />
+  <button id="login-btn">Login</button>
+  <a id="to-create">Don't have an account? Create one</a>
+</section>
+
+<!-- Create Account Page -->
+<section id="create-screen">
+  <h2>Create Account</h2>
+  <div class="message" id="create-message"></div>
+  <label for="create-username">Username</label>
+  <input type="text" id="create-username" placeholder="Enter username" />
+  <label for="create-password">Password</label>
+  <input type="password" id="create-password" placeholder="Enter password" />
+  <button id="create-btn">Create Account</button>
+  <a id="to-login">Already have an account? Log in</a>
+</section>
+
+<!-- App Screen -->
+<section id="app-screen">
+  <button id="logout-btn">Logout</button>
+  <div>Hello, <span id="user-display"></span></div>
+
+  <div class="header">
+    <div class="header-left">
+      <input type="search" id="searchBox" placeholder="Search by code or name..." />
+      <button id="toggleModeBtn" class="mode-btn">Switch to Edit Mode</button>
+    </div>
+  </div>
+  <div class="cards-container" id="cards-container"></div>
+  <button id="addCardBtn" class="add-card-btn">+</button>
+</section>
+
+<script>
+const loginScreen = document.getElementById('login-screen');
+const createScreen = document.getElementById('create-screen');
+const appScreen = document.getElementById('app-screen');
+
+const loginMessage = document.getElementById('login-message');
+const createMessage = document.getElementById('create-message');
+
+const loginUsername = document.getElementById('login-username');
+const loginPassword = document.getElementById('login-password');
+const loginBtn = document.getElementById('login-btn');
+const toCreateLink = document.getElementById('to-create');
+
+const createUsername = document.getElementById('create-username');
+const createPassword = document.getElementById('create-password');
+const createBtn = document.getElementById('create-btn');
+const toLoginLink = document.getElementById('to-login');
+
+const logoutBtn = document.getElementById('logout-btn');
+const userDisplay = document.getElementById('user-display');
+
+const toggleModeBtn = document.getElementById('toggleModeBtn');
+const addCardBtn = document.getElementById('addCardBtn');
+const searchBox = document.getElementById('searchBox');
+const cardsContainer = document.getElementById('cards-container');
+
+let loggedInUser = null;
+let cardsData = [];
+let displayMode = true;
+
+// IndexedDB Setup
+let db;
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("CardGalleryDB", 1);
+    request.onerror = () => reject(request.error);
+    request.onupgradeneeded = e => {
+      db = e.target.result;
+      if (!db.objectStoreNames.contains("cards")) {
+        db.createObjectStore("cards", {keyPath: "userId"});
+      }
+    };
+    request.onsuccess = e => {
+      db = e.target.result;
+      resolve();
+    };
+  });
+}
+
+function saveUserCards(userId, cards) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("cards", "readwrite");
+    const store = tx.objectStore("cards");
+    const req = store.put({userId, cards});
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function loadUserCards(userId) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("cards", "readonly");
+    const store = tx.objectStore("cards");
+    const req = store.get(userId);
+    req.onsuccess = () => {
+      if(req.result) {
+        resolve(req.result.cards);
+      } else {
+        resolve([]);
+      }
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// Password encoding (demo only)
+function encodePassword(password) {
+  return btoa(password);
+}
+function getUserKey(username) {
+  return `user_${username}`;
+}
+
+// Save user pass hash in localStorage
+function saveUser(username,password){
+  localStorage.setItem(getUserKey(username), encodePassword(password));
+}
+function checkUser(username,password){
+  const storedHash = localStorage.getItem(getUserKey(username));
+  return storedHash === encodePassword(password);
+}
+
+function getPhpPrice(card) {
+  const price = parseFloat(card.price) || 0;
+  const rate = parseFloat(card.rate) || 0;
+  return (price * rate).toFixed(2);
+}
+
+function renderDisplayCards(filter) {
+  cardsContainer.innerHTML = '';
+  cardsData.forEach(card => {
+    if (!card.code.toLowerCase().includes(filter) && !card.name.toLowerCase().includes(filter)) return;
+    const cardElem = document.createElement('div');
+    cardElem.className = 'card-display';
+    cardElem.innerHTML = `
+      <img src="${card.imgUrl || ''}" alt="Card Image" />
+      <div class="card-info">
+        <div class="card-code">${card.code}</div>
+        <div class="card-name">${card.name}</div>
+        <div class="price">Yuyutei Price: ${card.price} yen</div>
+        <div class="php-row">PHP Price: ${getPhpPrice(card)}</div>
+        <div class="quantity">Quantity: ${card.quantity}</div>
+      </div>
+    `;
+    cardsContainer.appendChild(cardElem);
+  });
+}
+
+function renderEditCards(filter) {
+  cardsContainer.innerHTML = '';
+  cardsData.forEach(card => {
+    if (!card.code.toLowerCase().includes(filter) && !card.name.toLowerCase().includes(filter)) return;
+    const cardElem = document.createElement('div');
+    cardElem.className = 'card-edit';
+    const imgId = 'img' + card.id;
+    const fileId = 'file' + card.id;
+    cardElem.innerHTML = `
+      <img src="${card.imgUrl || ''}" alt="Card Image" id="${imgId}" />
+      <label for="${fileId}" class="img-upload-label">Choose Image</label>
+      <input type="file" accept="image/*" id="${fileId}" style="display:none" data-id="${card.id}" />
+      <div class="card-info">
+        <label>Code & Name</label>
+        <input type="text" value="${card.code}" data-id="${card.id}" data-field="code" placeholder="Code" />
+        <input type="text" value="${card.name}" data-id="${card.id}" data-field="name" placeholder="Name" />
+        <div style="display:flex; gap:10px;">
+          <div style="flex-grow:1;">
+            <label>Yuyutei Price</label>
+            <input type="number" value="${card.price}" min="0" data-id="${card.id}" data-field="price" placeholder="Yuyutei Price" />
+          </div>
+          <div style="flex-grow:1;">
+            <label>Rate</label>
+            <input type="number" value="${card.rate}" step="0.01" min="0" data-id="${card.id}" data-field="rate" placeholder="Rate" />
+          </div>
+        </div>
+        <div class="php-row">PHP Price: ${getPhpPrice(card)}</div>
+        <div style="flex-grow:1;">
+          <label>Quantity</label>
+          <input type="number" min="0" value="${card.quantity}" data-id="${card.id}" data-field="quantity" />
+        </div>
+      </div>
+    `;
+    cardsContainer.appendChild(cardElem);
+
+    const imgElem = cardElem.querySelector(`#${imgId}`);
+    const fileInput = cardElem.querySelector('input[type="file"]');
+    const uploadLabel = cardElem.querySelector('label[for="' + fileId + '"]');
+
+    uploadLabel.onclick = () => fileInput.click();
+
+    fileInput.onchange = e => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const cardToUpdate = cardsData.find(c => c.id === card.id);
+          cardToUpdate.imgUrl = ev.target.result;
+          imgElem.src = ev.target.result;
+          saveCards();
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+  });
+
+  const inputs = cardsContainer.querySelectorAll('input[type=text], input[type=number]');
+  inputs.forEach(input => {
+    input.addEventListener('input', e => {
+      const id = +e.target.dataset.id;
+      const field = e.target.dataset.field;
+      const cardToUpdate = cardsData.find(c => c.id === id);
+      if (cardToUpdate) {
+        cardToUpdate[field] = e.target.value;
+        if (field === 'price' || field === 'rate') {
+          e.target.closest('.card-edit').querySelector('.php-row').textContent = `PHP Price: ${getPhpPrice(cardToUpdate)}`;
+        }
+        saveCards();
+      }
+    });
+  });
+}
+
+function renderCards() {
+  const filter = searchBox.value.trim().toLowerCase();
+  if (displayMode) {
+    renderDisplayCards(filter);
+  } else {
+    renderEditCards(filter);
+  }
+}
+
+function saveCards() {
+  if (!loggedInUser) return;
+  saveUserCards(loggedInUser, cardsData)
+    .catch(err => console.error("Error saving cards in IndexedDB:", err));
+}
+
+function loadCards() {
+  if (!loggedInUser) return;
+  loadUserCards(loggedInUser).then(cards => {
+    cardsData = cards.length ? cards : [{ id: 1, imgUrl: '', code: '', name: '', price: '', rate: '', quantity: '0' }];
+    renderCards();
+  }).catch(err => {
+    console.error("Error loading cards from IndexedDB:", err);
+    cardsData = [{ id: 1, imgUrl: '', code: '', name: '', price: '', rate: '', quantity: '0' }];
+    renderCards();
+  });
+}
+
+loginBtn.onclick = () => {
+  const username = loginUsername.value.trim().toLowerCase();
+  const password = loginPassword.value;
+  if (!username || !password) {
+    loginMessage.textContent = "Please enter username and password";
+    return;
+  }
+  if (!checkUser(username, password)) {
+    loginMessage.textContent = "Invalid username or password";
+    return;
+  }
+  doLogin(username);
+};
+
+createBtn.onclick = () => {
+  const username = createUsername.value.trim().toLowerCase();
+  const password = createPassword.value;
+  if (!username || !password) {
+    createMessage.textContent = "Please enter username and password";
+    return;
+  }
+  if (localStorage.getItem(getUserKey(username))) {
+    createMessage.textContent = "Username already exists";
+    return;
+  }
+  saveUser(username, password);
+  doLogin(username);
+};
+
+logoutBtn.onclick = () => {
+  doLogout();
+};
+
+function doLogin(username) {
+  loggedInUser = username;
+  loginMessage.textContent = "";
+  userDisplay.textContent = username;
+  loginUsername.value = "";
+  loginPassword.value = "";
+  createUsername.value = "";
+  createPassword.value = "";
+  showApp();
+  loadCards();
+}
+
+function doLogout() {
+  loggedInUser = null;
+  cardsData = [];
+  cardsContainer.innerHTML = "";
+  showLogin();
+  userDisplay.textContent = "";
+}
+
+function showLogin() {
+  loginScreen.classList.add("active");
+  createScreen.classList.remove("active");
+  appScreen.classList.remove("active");
+  clearMessages();
+}
+function showCreate() {
+  loginScreen.classList.remove("active");
+  createScreen.classList.add("active");
+  appScreen.classList.remove("active");
+  clearMessages();
+}
+function showApp() {
+  loginScreen.classList.remove("active");
+  createScreen.classList.remove("active");
+  appScreen.classList.add("active");
+  clearMessages();
+}
+function clearMessages() {
+  loginMessage.textContent = "";
+  createMessage.textContent = "";
+}
+toCreateLink.onclick = () => showCreate();
+toLoginLink.onclick = () => showLogin();
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    if (loginScreen.classList.contains("active")) loginBtn.click();
+    else if (createScreen.classList.contains("active")) createBtn.click();
+  }
+});
+
+toggleModeBtn.onclick = () => {
+  displayMode = !displayMode;
+  toggleModeBtn.textContent = displayMode ? "Switch to Edit Mode" : "Switch to Display Mode";
+  renderCards();
+};
+
+addCardBtn.onclick = () => {
+  const newId = cardsData.length ? Math.max(...cardsData.map((c) => c.id)) + 1 : 1;
+  cardsData.push({ id: newId, imgUrl: "", code: "", name: "", price: "", rate: "", quantity: "0" });
+  saveCards();
+  renderCards();
+};
+
+searchBox.oninput = () => {
+  renderCards();
+};
+
+(async () => {
+  try {
+    await openDB();
+    showLogin();
+  } catch(e) {
+    console.error("IndexedDB initialization failed:", e);
+    alert("Failed to open database. Please try again.");
+  }
+})();
+</script>
+
+</body>
+</html>
